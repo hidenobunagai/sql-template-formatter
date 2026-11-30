@@ -15,6 +15,7 @@ scripts/**
 scratch/**
 .vscode/**
 .vscode-test/**
+.agents/**
 .github/**
 .superpowers/**
 .headroom/**
