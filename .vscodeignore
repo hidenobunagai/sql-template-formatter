@@ -19,6 +19,7 @@ CODEBUDDY.md
 GEMINI.md
 QODER.md
 opencode.jsonc
+.agents/**
 .headroom/**
 .claude/**
 .code-review-graph/**
