@@ -3,6 +3,12 @@
 Notable changes to the **SQL Template Formatter** VS Code extension.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.0.21] - 2026-12-02
+
+### Fixed
+
+- **The CLI rejects `--check` combined with `--write`.** The two flags ask for opposite things, but both could be passed together: `--check` silently won, `--write` was ignored, and exit code 1 looked like a plain formatting difference, so a script expecting a rewrite got none without any signal. The combination now fails before any file is read or written, with exit code 2 and a message naming both flags. The `--help` text and the README CLI table state the mutual exclusion.
+
 ## [0.0.20] - 2026-11-11
 
 ### Fixed
