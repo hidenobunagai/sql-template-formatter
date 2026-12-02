@@ -247,6 +247,20 @@ describe('sql-template-formatter CLI', () => {
     }
   });
 
+  test('--check and --write together are rejected before any file is touched', () => {
+    const target = path.join(dir, 'conflict.sql');
+    writeFileSync(target, INPUT);
+    const result = run(['--check', '--write', 'conflict.sql'], dir);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain('--check and --write cannot be used together');
+    expect(readFileSync(target, 'utf8')).toBe(INPUT);
+
+    const fromStdin = run(['--check', '--write'], dir, INPUT);
+    expect(fromStdin.status).toBe(2);
+    expect(fromStdin.stderr).toContain('--check and --write cannot be used together');
+    expect(fromStdin.stdout).toBe('');
+  });
+
   test('--write without a file fails', () => {
     const result = run(['--write'], dir, INPUT);
     expect(result.status).toBe(2);

@@ -58,8 +58,8 @@ git diff --name-only --diff-filter=ACM -- '*.sql' | xargs -r sql-template-format
 
 | Option | Description |
 |---|---|
-| `-w`, `--write` | Rewrite files in place |
-| `--check` | Exit 1 if any input is not already formatted |
+| `-w`, `--write` | Rewrite files in place (cannot be combined with `--check`) |
+| `--check` | Exit 1 if any input is not already formatted (cannot be combined with `--write`) |
 | `-l`, `--dialect <name>` | SQL dialect (default: `postgresql`) |
 | `-k`, `--keyword-case <c>` | `upper` / `lower` / `preserve` (default: `upper`) |
 | `--no-ordinals` | Keep `GROUP BY 1` / `ORDER BY 1` as-is |
