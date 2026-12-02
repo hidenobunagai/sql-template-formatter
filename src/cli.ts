@@ -54,8 +54,8 @@ Formats SQL with template placeholders (\${var}, {{ var }}, %s, %(name)s) kept i
 Reads stdin and writes stdout when no files are given.
 
 Options:
-  -w, --write              Rewrite files in place
-      --check              Exit 1 if any input is not already formatted
+  -w, --write              Rewrite files in place (cannot be combined with --check)
+      --check              Exit 1 if any input is not already formatted (cannot be combined with --write)
   -l, --dialect <name>     SQL dialect (default: postgresql)
   -k, --keyword-case <c>   upper | lower | preserve (default: upper)
       --no-ordinals        Keep GROUP BY 1 / ORDER BY 1 ordinals as-is
@@ -218,6 +218,15 @@ function main(): number {
     ) as { version: string };
     console.log(pkg.version);
     return 0;
+  }
+  // --check and --write ask for opposite things: checking must never rewrite,
+  // and rewriting makes the check meaningless. Previously --check silently
+  // won and --write was ignored, so a script expecting a rewrite got none
+  // (and exit 1 looked like a plain formatting difference). Reject the
+  // combination before any file is read or written.
+  if (values.write && values.check) {
+    console.error('sql-template-formatter: --check and --write cannot be used together');
+    return 2;
   }
 
   type Resolved = { config: FormatterConfig; editorOptions: EditorOptions };
