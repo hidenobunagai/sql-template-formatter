@@ -428,6 +428,42 @@ describe('sql-template-formatter CLI', () => {
     }
   });
 
+  test('an explicit empty placeholderPatterns disables placeholder protection', () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'sql-template-formatter-empty-patterns-'));
+    try {
+      const input = 'select * from t where flag = %s;\n';
+      // With the default patterns %s survives untouched; with [] it is plain
+      // SQL, so % is the modulo operator and s a column name.
+      const expected = 'SELECT\n  *\nFROM\n  t\nWHERE\n  flag = % s;\n';
+      writeFileSync(path.join(root, '.sql-formatter.json'), JSON.stringify({ placeholderPatterns: [] }));
+      writeFileSync(path.join(root, 'q.sql'), input);
+      const result = run(['q.sql'], root);
+      expect(result.status).toBe(0);
+      expect(result.stdout).toBe(expected);
+
+      const customRoot = mkdtempSync(path.join(tmpdir(), 'sql-template-formatter-empty-custom-'));
+      try {
+        writeFileSync(
+          path.join(customRoot, '.sql-formatter.json'),
+          JSON.stringify({ paramTypes: { custom: [] } })
+        );
+        writeFileSync(path.join(customRoot, 'q.sql'), input);
+        const fromCustom = run(['q.sql'], customRoot);
+        expect(fromCustom.status).toBe(0);
+        expect(fromCustom.stdout).toBe(expected);
+      } finally {
+        rmSync(customRoot, { recursive: true, force: true });
+      }
+
+      // The same input without any config still gets the default protection.
+      const plain = run([], dir, input);
+      expect(plain.status).toBe(0);
+      expect(plain.stdout).toContain('flag = %s');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   test('--version prints the package version', () => {
     const pkg = JSON.parse(
       readFileSync(path.join(import.meta.dir, '..', 'package.json'), 'utf8')
