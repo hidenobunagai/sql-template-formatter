@@ -3,6 +3,12 @@
 Notable changes to the **SQL Template Formatter** VS Code extension.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.0.22] - 2026-12-07
+
+### Fixed
+
+- **The CLI honors an explicitly empty `placeholderPatterns` array.** Setting `"placeholderPatterns": []` (or `"paramTypes": {"custom": []}`) in `.sql-formatter.json` used to be treated as unset and silently fell back to the five default patterns, so placeholder protection could not be turned off from the CLI even though the extension treats `[]` as "no placeholders". Only a config that sets neither key now gets the defaults; an explicit empty array disables placeholder protection, and `%s`, `{...}` and friends are treated as ordinary SQL.
+
 ## [0.0.21] - 2026-12-02
 
 ### Fixed
