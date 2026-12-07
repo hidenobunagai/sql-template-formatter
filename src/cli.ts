@@ -163,11 +163,15 @@ function buildConfig(
   fileConfig: FileConfig,
   values: Record<string, unknown>
 ): FormatterConfig {
+  // An explicitly empty array is a choice, not an omission: the extension
+  // treats placeholderPatterns: [] as "no placeholders", so the CLI must too.
+  // Falling back to the defaults for [] would silently re-enable the very
+  // protection the user turned off. Only a config that sets neither key gets
+  // the defaults.
   const fromFile = fileConfig.placeholderPatterns ?? fileConfig.paramTypes?.custom?.map((p) => p.regex);
   return {
     dialect: (values.dialect as string) ?? fileConfig.language ?? 'postgresql',
-    placeholderPatterns:
-      fromFile && fromFile.length > 0 ? fromFile : DEFAULT_PLACEHOLDER_PATTERNS,
+    placeholderPatterns: fromFile ?? DEFAULT_PLACEHOLDER_PATTERNS,
     namedPrefixes:
       (values['named-prefix'] as string[] | undefined) ??
       fileConfig.namedPrefixes ??
