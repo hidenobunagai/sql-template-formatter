@@ -318,6 +318,26 @@ describe('sql-template-formatter CLI', () => {
     }
   });
 
+  test('rejects unknown keys inside a paramTypes.custom entry', () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'sql-template-formatter-custom-entry-key-'));
+    try {
+      const configPath = path.join(root, '.sql-formatter.json');
+      writeFileSync(
+        configPath,
+        JSON.stringify({ paramTypes: { custom: [{ regex: '\\$foo', regx: '\\$bar' }] } })
+      );
+      const sqlFile = path.join(root, 'query.sql');
+      writeFileSync(sqlFile, 'select 1;\n');
+      const result = run(['--write', 'query.sql'], root);
+      expect(result.status).toBe(2);
+      expect(result.stderr).toContain(configPath);
+      expect(result.stderr).toContain('regx');
+      expect(readFileSync(sqlFile, 'utf8')).toBe('select 1;\n');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   test('accepts all valid configuration keys in .sql-formatter.json', () => {
     const root = mkdtempSync(path.join(tmpdir(), 'sql-template-formatter-all-keys-'));
     try {
