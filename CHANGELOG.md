@@ -3,6 +3,12 @@
 Notable changes to the **SQL Template Formatter** VS Code extension.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.0.23] - 2026-12-13
+
+### Fixed
+
+- **The CLI rejects unknown keys inside a `paramTypes.custom` entry.** The documented rule that any unknown key in `.sql-formatter.json` is rejected with exit code 2 already covered top-level keys and subkeys under `paramTypes`, but an extra key inside a custom entry (for example `{ "regex": "...", "regx": "..." }`) was silently ignored, so a typo'd entry looked applied while part of it did nothing. Only `regex` is now accepted in a custom entry; anything else fails before any file is touched, naming the config file and the key.
+
 ## [0.0.22] - 2026-12-07
 
 ### Fixed
