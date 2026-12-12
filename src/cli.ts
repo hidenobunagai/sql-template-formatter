@@ -149,6 +149,17 @@ function readConfig(file: string): FileConfig {
       ) {
         throw new Error(`${file}: "paramTypes.custom" must be an array of objects with a regex string`);
       }
+      // A custom entry is an object too, so the "any unknown key is
+      // rejected" rule applies inside it as well: an extra key (a typo, or
+      // a sql-formatter API option such as "key" that JSON cannot express)
+      // used to be silently ignored while the entry looked applied.
+      for (const item of pt.custom as Array<Record<string, unknown>>) {
+        for (const key of Object.keys(item)) {
+          if (key !== 'regex') {
+            throw new Error(`${file}: unknown key "${key}" in paramTypes.custom`);
+          }
+        }
+      }
     }
     if (pt.named !== undefined) {
       if (!Array.isArray(pt.named) || !pt.named.every((item) => typeof item === 'string')) {
