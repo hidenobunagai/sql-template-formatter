@@ -3,6 +3,12 @@
 Notable changes to the **SQL Template Formatter** VS Code extension.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.0.24] - 2026-12-18
+
+### Fixed
+
+- **The CLI separates multiple files printed to stdout.** Formatting several files to stdout concatenated them into one stream, but a file whose formatted output has no trailing newline (preserved on purpose, so `--write` never adds one) glued the next file's first line onto its last — `sql-template-formatter a.sql b.sql` printed `SELECT\n  1;SELECT\n  2;`. A single newline is now inserted between two files' outputs when the previous one does not end with one. Single-file output, stdin, `--check`, and `--write` are unchanged: no newline is added after the last file.
+
 ## [0.0.23] - 2026-12-13
 
 ### Fixed
