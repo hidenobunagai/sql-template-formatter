@@ -357,6 +357,12 @@ function main(): number {
   // 2 (an error) outranks 1 (unformatted): a run that could not check every
   // file must not look like it merely found formatting differences.
   let status = 0;
+  // Stdout is one stream for every file: a file whose formatted output has
+  // no trailing newline (preserved on purpose, see formatSql) would glue the
+  // next file's first line onto its last (`1;SELECT`). Track the last byte
+  // actually written so a single separator can be inserted between files --
+  // never after the last one, so single-file output stays byte-identical.
+  let stdoutNeedsSeparator = false;
   for (const outcome of outcomes) {
     const { file } = outcome;
     try {
@@ -372,7 +378,13 @@ function main(): number {
           writeFileSync(file, output);
         }
       } else {
+        if (stdoutNeedsSeparator && output.length > 0) {
+          process.stdout.write('\n');
+        }
         process.stdout.write(output);
+        if (output.length > 0) {
+          stdoutNeedsSeparator = !output.endsWith('\n');
+        }
       }
     } catch (err) {
       console.error(`sql-template-formatter: ${file}: ${(err as Error).message}`);
