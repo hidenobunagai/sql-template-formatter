@@ -86,6 +86,28 @@ describe('sql-template-formatter CLI', () => {
     expect(readFileSync(target, 'utf8')).toBe('SELECT\n  1;');
   });
 
+  test('separates multiple files on stdout when one has no trailing newline', () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'sql-template-formatter-stdout-sep-'));
+    try {
+      writeFileSync(path.join(root, 'a.sql'), 'select 1;');
+      writeFileSync(path.join(root, 'b.sql'), 'select 2;');
+      writeFileSync(path.join(root, 'c.sql'), 'select 3;\n');
+      const pair = run(['a.sql', 'b.sql'], root);
+      expect(pair.status).toBe(0);
+      // No separator after the last file: output must not gain a trailing
+      // newline the last file did not have.
+      expect(pair.stdout).toBe('SELECT\n  1;\nSELECT\n  2;');
+      const triple = run(['a.sql', 'c.sql', 'b.sql'], root);
+      expect(triple.status).toBe(0);
+      expect(triple.stdout).toBe('SELECT\n  1;\nSELECT\n  3;\nSELECT\n  2;');
+      const single = run(['a.sql'], root);
+      expect(single.status).toBe(0);
+      expect(single.stdout).toBe('SELECT\n  1;');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   test('--no-ordinals keeps GROUP BY ordinals', () => {
     const result = run(['--no-ordinals', 'unformatted.sql'], dir);
     expect(result.status).toBe(0);
