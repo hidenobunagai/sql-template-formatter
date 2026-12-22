@@ -51,6 +51,7 @@ npx sql-template-formatter query.sql              # file → stdout
 npx sql-template-formatter --write query.sql      # rewrite in place
 npx sql-template-formatter < query.sql            # stdin → stdout
 npx sql-template-formatter --check sql/*.sql      # exit 1 if not formatted (CI)
+npx sql-template-formatter --check --diff sql/*.sql  # ...and show what would change
 
 # pre-commit / agent hook (GNU xargs): format only the .sql files that changed
 git diff --name-only --diff-filter=ACM -- '*.sql' | xargs -r sql-template-formatter --write
@@ -60,6 +61,7 @@ git diff --name-only --diff-filter=ACM -- '*.sql' | xargs -r sql-template-format
 |---|---|
 | `-w`, `--write` | Rewrite files in place (cannot be combined with `--check`) |
 | `--check` | Exit 1 if any input is not already formatted (cannot be combined with `--write`) |
+| `--diff` | With `--check`, print a unified diff of what would change to stdout |
 | `-l`, `--dialect <name>` | SQL dialect (default: `postgresql`) |
 | `-k`, `--keyword-case <c>` | `upper` / `lower` / `preserve` (default: `upper`) |
 | `--no-ordinals` | Keep `GROUP BY 1` / `ORDER BY 1` as-is |
@@ -86,6 +88,22 @@ Each file is formatted with the `.sql-formatter.json` nearest to it (searching i
 When neither `placeholderPatterns` nor `paramTypes.custom` is set, the extension's five default patterns apply, so placeholders survive untouched. Setting either one to an empty array explicitly disables placeholder protection instead: `%s`, `{...}` and friends are then treated as ordinary SQL. The CLI does not read VS Code's `settings.json`; its defaults match the extension's defaults (`postgresql` + `upper` + ordinals replaced), and every extension setting has a CLI flag or config key, so equal settings give byte-identical output. Any unknown key in a configuration file is rejected with exit code 2 before formatting begins, leaving files untouched. Option values with unexpected types, as well as configurations that are not JSON objects, are likewise rejected with exit code 2 naming the file and key.
 
 Exit codes: `0` success, `1` `--check` found an unformatted input, `2` an error (bad option or config, unreadable file, unparsable SQL). When both happen, `2` wins.
+
+`--check` names each unformatted file on stderr. Adding `--diff` also prints what formatting would change, so a CI log is enough to see the problem; the exit codes stay the same. The diff goes to stdout on its own, so it can be saved and applied from the same directory with `git apply -p0` or `patch -p0`:
+
+```diff
+--- report.sql
++++ report.sql
+@@ -5,7 +5,7 @@
+   users
+ WHERE
+   tenant = ${tid}
+-  and flag = %s
++  AND flag = %s
+ GROUP BY
+   id,
+   name;
+```
 
 When several files are formatted to stdout, they share one stream, so a single newline is inserted between two files' outputs when the previous one does not end with one — otherwise the next file's first line would glue onto the previous file's last line (`1;SELECT`). No newline is added after the last file. The file's final newline is **preserved**: a newline-terminated file stays newline-terminated (extra trailing blank lines collapse to one) and a file without one is left alone. `sql-formatter` re-prints the parse tree, so the last newline is restored explicitly — otherwise every run would leave a `\ No newline at end of file` diff behind and `--check` could never pass on a normal file. Line endings are normalized to LF, the same default as Prettier (`endOfLine: "lf"`).
 

@@ -72,6 +72,72 @@ describe('sql-template-formatter CLI', () => {
     expect(good.stdout).toBe('');
   });
 
+  test('--check --diff prints a unified diff to stdout and keeps the exit codes', () => {
+    writeFileSync(path.join(dir, 'almost.sql'), FORMATTED.replace('AND flag', 'and flag'));
+    const result = run(['--check', '--diff', 'formatted.sql', 'almost.sql'], dir);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe('sql-template-formatter: almost.sql is not formatted\n');
+    expect(result.stdout).toBe(
+      [
+        '--- almost.sql',
+        '+++ almost.sql',
+        '@@ -5,7 +5,7 @@',
+        '   users',
+        ' WHERE',
+        '   tenant = ${tid}',
+        '-  and flag = %s',
+        '+  AND flag = %s',
+        ' GROUP BY',
+        '   id,',
+        '   name;',
+        '',
+      ].join('\n')
+    );
+
+    const good = run(['--check', '--diff', 'formatted.sql'], dir);
+    expect(good.status).toBe(0);
+    expect(good.stdout).toBe('');
+
+    // An error still wins, without hiding the diffs of the other files.
+    const mixed = run(['--check', '--diff', 'missing.sql', 'almost.sql'], dir);
+    expect(mixed.status).toBe(2);
+    expect(mixed.stdout).toBe(result.stdout);
+  });
+
+  test('--check without --diff prints nothing to stdout', () => {
+    const result = run(['--check', 'unformatted.sql'], dir);
+    expect(result.stdout).toBe('');
+    expect(result.stderr).toBe('sql-template-formatter: unformatted.sql is not formatted\n');
+  });
+
+  test('--check --diff works on stdin', () => {
+    const bad = run(['--check', '--diff'], dir, INPUT);
+    expect(bad.status).toBe(1);
+    expect(bad.stdout).toStartWith('--- <stdin>\n+++ <stdin>\n@@ -1 +1,11 @@\n-select id');
+
+    const good = run(['--check', '--diff'], dir, FORMATTED);
+    expect(good.status).toBe(0);
+    expect(good.stdout).toBe('');
+  });
+
+  test('--check --diff points out CRLF line endings, which a diff does not show', () => {
+    const result = run(['--check', '--diff'], dir, FORMATTED.replaceAll('\n', '\r\n'));
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('<stdin> uses CRLF line endings');
+  });
+
+  test('--diff without --check is rejected before any file is touched', () => {
+    const target = path.join(dir, 'diff-only.sql');
+    writeFileSync(target, INPUT);
+    for (const args of [['--diff', 'diff-only.sql'], ['--diff', '--write', 'diff-only.sql']]) {
+      const result = run(args, dir);
+      expect(result.status).toBe(2);
+      expect(result.stdout).toBe('');
+      expect(result.stderr).toContain('--diff needs --check');
+    }
+    expect(readFileSync(target, 'utf8')).toBe(INPUT);
+  });
+
   test('preserves the trailing newline through --write', () => {
     const target = path.join(dir, 'newline.sql');
     writeFileSync(target, 'select 1;\n');
