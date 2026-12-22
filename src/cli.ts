@@ -9,6 +9,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { parseArgs } from 'node:util';
 import { ConfigError as SqlFormatterConfigError } from 'sql-formatter';
+import { unifiedDiff } from './diff';
 import {
   ConfigError,
   DEFAULT_PLACEHOLDER_PATTERNS,
@@ -56,6 +57,7 @@ Reads stdin and writes stdout when no files are given.
 Options:
   -w, --write              Rewrite files in place (cannot be combined with --check)
       --check              Exit 1 if any input is not already formatted (cannot be combined with --write)
+      --diff               With --check, print a unified diff of what would change to stdout
   -l, --dialect <name>     SQL dialect (default: postgresql)
   -k, --keyword-case <c>   upper | lower | preserve (default: upper)
       --no-ordinals        Keep GROUP BY 1 / ORDER BY 1 ordinals as-is
@@ -196,6 +198,21 @@ function buildConfig(
   };
 }
 
+/**
+ * Print the diff to stdout; the messages of --check stay on stderr, so stdout
+ * is a clean patch.
+ */
+function printDiff(label: string, input: string, output: string): void {
+  // A CR is invisible in most logs, which would leave a diff whose removed and
+  // added lines look identical. Say what the difference is.
+  if (input.includes('\r\n') && !output.includes('\r\n')) {
+    console.error(
+      `sql-template-formatter: ${label} uses CRLF line endings, so lines may differ only in that (formatted output uses LF)`
+    );
+  }
+  process.stdout.write(unifiedDiff(label, input, output));
+}
+
 function main(): number {
   let parsed;
   try {
@@ -203,6 +220,7 @@ function main(): number {
       options: {
         write: { type: 'boolean', short: 'w', default: false },
         check: { type: 'boolean', default: false },
+        diff: { type: 'boolean', default: false },
         dialect: { type: 'string', short: 'l' },
         'keyword-case': { type: 'string', short: 'k' },
         'no-ordinals': { type: 'boolean', default: false },
@@ -241,6 +259,13 @@ function main(): number {
   // combination before any file is read or written.
   if (values.write && values.check) {
     console.error('sql-template-formatter: --check and --write cannot be used together');
+    return 2;
+  }
+
+  // --diff only describes what --check found. Ignoring it elsewhere would let
+  // `--diff file` print the formatted SQL as if that were the diff.
+  if (values.diff && !values.check) {
+    console.error('sql-template-formatter: --diff needs --check');
     return 2;
   }
 
@@ -308,6 +333,7 @@ function main(): number {
       return 2;
     }
     if (values.check) {
+      if (values.diff) printDiff('<stdin>', input, output);
       return output === input ? 0 : 1;
     }
     process.stdout.write(output);
@@ -371,6 +397,7 @@ function main(): number {
       if (values.check) {
         if (output !== input) {
           console.error(`sql-template-formatter: ${file} is not formatted`);
+          if (values.diff) printDiff(file, input, output);
           status = Math.max(status, 1);
         }
       } else if (values.write) {
