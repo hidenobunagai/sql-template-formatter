@@ -3,6 +3,12 @@
 Notable changes to the **SQL Template Formatter** VS Code extension.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.0.25] - 2026-12-23
+
+### Added
+
+- **The CLI shows what `--check` would change with `--diff`.** `--check` only named each unformatted file, so a CI log said that something was wrong but not what. Adding the opt-in `--diff` flag also prints a unified diff to stdout, on its own, so it can be saved and applied with `git apply -p0` or `patch -p0`; the `--check` messages stay on stderr. It works for files and stdin, and a CRLF input gets a note on stderr, since its lines may differ only in the invisible line ending. `--diff` without `--check` fails with exit code 2. Plain `--check` output, all exit codes, and the VS Code extension are unchanged.
+
 ## [0.0.24] - 2026-12-18
 
 ### Fixed
