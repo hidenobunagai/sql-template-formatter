@@ -3,6 +3,12 @@
 Notable changes to the **SQL Template Formatter** VS Code extension.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.0.26] - 2026-12-23
+
+### Added
+
+- **The CLI accepts `-` as an explicit stdin argument.** Tools that build an argument list (pipelines, `xargs`, editor integrations) conventionally pass `-` for stdin, but the CLI tried to open a literal file named `-` and failed with a misleading `ENOENT`. A `-` positional now formats stdin with the config nearest to the working directory, keeps its place when mixed with real files (including the multi-file stdout separator rule), and reuses the one stdin read when repeated. `--check -` reports `<stdin> is not formatted` and `--check --diff -` labels its diff `<stdin>`, matching the no-argument stdin path; `--write -` is rejected with exit code 2, since stdin has no file to rewrite. Formatting files, plain stdin, and the VS Code extension are unchanged.
+
 ## [0.0.25] - 2026-12-23
 
 ### Added
