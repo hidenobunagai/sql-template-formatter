@@ -52,7 +52,7 @@ interface FileConfig {
 const USAGE = `Usage: sql-template-formatter [options] [files...]
 
 Formats SQL with template placeholders (\${var}, {{ var }}, %s, %(name)s) kept intact.
-Reads stdin and writes stdout when no files are given.
+Reads stdin and writes stdout when no files are given, or for a file named "-".
 
 Options:
   -w, --write              Rewrite files in place (cannot be combined with --check)
@@ -261,6 +261,13 @@ function main(): number {
     console.error('sql-template-formatter: --check and --write cannot be used together');
     return 2;
   }
+  // "-" names stdin, which has no file to rewrite in place: --write with it
+  // would either create a literal file named "-" or silently do nothing.
+  // Reject it before stdin or any file is read, like the no-file case below.
+  if (values.write && positionals.includes('-')) {
+    console.error('sql-template-formatter: --write cannot be used with "-" (stdin)');
+    return 2;
+  }
 
   // --diff only describes what --check found. Ignoring it elsewhere would let
   // `--diff file` print the formatted SQL as if that were the diff.
@@ -346,7 +353,7 @@ function main(): number {
   const configErrors = new Set<string>();
   for (const file of positionals) {
     try {
-      resolveFor(path.dirname(file));
+      resolveFor(file === '-' ? process.cwd() : path.dirname(file));
     } catch (err) {
       configErrors.add((err as Error).message);
     }
@@ -361,12 +368,26 @@ function main(): number {
   // can never leave earlier files rewritten; other errors (unreadable file,
   // SQL syntax) only skip their own file, like Prettier.
   type Outcome = { file: string; input: string; output: string } | { file: string; error: Error };
+  // stdin can only be consumed once, so a repeated "-" reuses the same text
+  // instead of reading an already-drained stream (which would look empty).
+  let stdinText: string | undefined;
+  const readStdin = (): string => {
+    stdinText ??= readFileSync(0, 'utf8');
+    return stdinText;
+  };
   const outcomes: Outcome[] = positionals.map((file) => {
+    // "-" is labelled <stdin> everywhere a name is printed (check messages,
+    // diffs, errors), matching the no-positionals stdin path above.
+    const label = file === '-' ? '<stdin>' : file;
     try {
-      const input = readFileSync(file, 'utf8');
-      return { file, input, output: format(input, path.dirname(file)) };
+      const input = file === '-' ? readStdin() : readFileSync(file, 'utf8');
+      return {
+        file: label,
+        input,
+        output: format(input, file === '-' ? process.cwd() : path.dirname(file)),
+      };
     } catch (err) {
-      return { file, error: err as Error };
+      return { file: label, error: err as Error };
     }
   });
   const configFailures = outcomes.filter(
