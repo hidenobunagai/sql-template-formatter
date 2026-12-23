@@ -51,6 +51,41 @@ describe('sql-template-formatter CLI', () => {
     expect(result.stdout).toBe(FORMATTED);
   });
 
+  test('"-" formats stdin explicitly and mixes with files in order', () => {
+    const viaDash = run(['-'], dir, INPUT);
+    expect(viaDash.status).toBe(0);
+    expect(viaDash.stdout).toBe(FORMATTED);
+
+    // The stdin entry keeps its positional place, and the multi-file
+    // separator rule applies across the file/stdin boundary.
+    const mixed = run(['-', 'formatted.sql'], dir, 'select 1;');
+    expect(mixed.status).toBe(0);
+    expect(mixed.stdout).toBe(`SELECT\n  1;\n${FORMATTED}`);
+
+    // A repeated "-" reuses the stdin text instead of an empty second read.
+    const twice = run(['-', '-'], dir, 'select 1;\n');
+    expect(twice.status).toBe(0);
+    expect(twice.stdout).toBe('SELECT\n  1;\nSELECT\n  1;\n');
+  });
+
+  test('--check with "-" names <stdin> and --write with "-" is rejected', () => {
+    const bad = run(['--check', '-'], dir, INPUT);
+    expect(bad.status).toBe(1);
+    expect(bad.stderr).toContain('<stdin> is not formatted');
+
+    const good = run(['--check', '-'], dir, FORMATTED);
+    expect(good.status).toBe(0);
+
+    const diff = run(['--check', '--diff', '-'], dir, INPUT);
+    expect(diff.status).toBe(1);
+    expect(diff.stdout).toStartWith('--- <stdin>\n+++ <stdin>\n');
+
+    const write = run(['--write', '-'], dir, INPUT);
+    expect(write.status).toBe(2);
+    expect(write.stderr).toContain('--write cannot be used with "-" (stdin)');
+    expect(write.stdout).toBe('');
+  });
+
   test('--write rewrites in place and is idempotent', () => {
     const target = path.join(dir, 'write.sql');
     copyFileSync(path.join(dir, 'unformatted.sql'), target);

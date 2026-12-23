@@ -49,7 +49,7 @@ Same formatter, no editor required — useful in CI, pre-commit, and AI-agent ho
 ```bash
 npx sql-template-formatter query.sql              # file → stdout
 npx sql-template-formatter --write query.sql      # rewrite in place
-npx sql-template-formatter < query.sql            # stdin → stdout
+npx sql-template-formatter < query.sql            # stdin → stdout (an explicit `-` file argument also means stdin, and can be mixed with files)
 npx sql-template-formatter --check sql/*.sql      # exit 1 if not formatted (CI)
 npx sql-template-formatter --check --diff sql/*.sql  # ...and show what would change
 
