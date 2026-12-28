@@ -3,6 +3,12 @@
 Notable changes to the **SQL Template Formatter** VS Code extension.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.0.27] - 2026-12-28
+
+### Fixed
+
+- **A leading UTF-8 BOM is preserved.** sql-formatter silently dropped a file's BOM, so a BOM file that was otherwise formatted could never pass `--check` (its output always differed) and `--write` silently stripped a marker some Windows / SQL Server tools rely on to detect UTF-8. `formatSql` now separates a leading BOM, formats the body, and puts the BOM back — alongside the existing trailing-newline preservation — so the CLI (stdout, stdin, `--write`, `--check`) and the VS Code extension all keep it, and formatting stays idempotent.
+
 ## [0.0.26] - 2026-12-23
 
 ### Added
