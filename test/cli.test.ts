@@ -180,6 +180,25 @@ describe('sql-template-formatter CLI', () => {
     expect(readFileSync(target, 'utf8')).toBe('SELECT\n  1;\n');
   });
 
+  test('preserves a UTF-8 BOM through --write and --check passes on it', () => {
+    const target = path.join(dir, 'bom.sql');
+    writeFileSync(target, '\uFEFFselect 1;\n', 'utf8');
+    expect(run(['--write', 'bom.sql'], dir).status).toBe(0);
+    expect(readFileSync(target, 'utf8')).toBe('\uFEFFSELECT\n  1;\n');
+    const check = run(['--check', 'bom.sql'], dir);
+    expect(check.status).toBe(0);
+    expect(check.stderr).toBe('');
+  });
+
+  test('preserves a UTF-8 BOM on stdout and stdin', () => {
+    const target = path.join(dir, 'bom-stdout.sql');
+    writeFileSync(target, '\uFEFFselect 1;\n', 'utf8');
+    expect(run(['bom-stdout.sql'], dir).stdout).toBe('\uFEFFSELECT\n  1;\n');
+    const stdin = run([], dir, '\uFEFFselect 1;\n');
+    expect(stdin.status).toBe(0);
+    expect(stdin.stdout).toBe('\uFEFFSELECT\n  1;\n');
+  });
+
   test('does not add a trailing newline to a file without one', () => {
     const target = path.join(dir, 'no-newline.sql');
     writeFileSync(target, 'select 1;');

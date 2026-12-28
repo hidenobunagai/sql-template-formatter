@@ -392,6 +392,23 @@ describe('formatSql', () => {
     );
   });
 
+  test('preserves a UTF-8 BOM and keeps the trailing newline after it', () => {
+    expect(formatSql('\uFEFFselect id from users;\n', config)).toBe(
+      '\uFEFFSELECT\n  id\nFROM\n  users;\n'
+    );
+  });
+
+  test('preserves a UTF-8 BOM without adding a trailing newline', () => {
+    expect(formatSql('\uFEFFselect id from users;', config)).toBe(
+      '\uFEFFSELECT\n  id\nFROM\n  users;'
+    );
+  });
+
+  test('is idempotent for input with a UTF-8 BOM', () => {
+    const once = formatSql('\uFEFFselect id from users;\n', config);
+    expect(formatSql(once, config)).toBe(once);
+  });
+
   test('collapses extra trailing newlines to one', () => {
     expect(formatSql('select id from users;\n\n\n', config)).toBe(
       'SELECT\n  id\nFROM\n  users;\n'

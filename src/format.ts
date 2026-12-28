@@ -284,6 +284,14 @@ export function formatSql(
   editorOptions?: EditorOptions
 ): string {
   validateConfig(config, editorOptions);
+  // A UTF-8 BOM is not SQL: sql-formatter drops it, so without this a BOM
+  // file could never pass --check (its output always differs) and --write
+  // would silently strip a marker some Windows / SQL Server tools rely on
+  // to detect UTF-8. Like the trailing newline below, the file's first
+  // bytes are not the formatter's to remove: separate it, format the body,
+  // and put it back.
+  const bom = sql.startsWith('\uFEFF') ? '\uFEFF' : '';
+  const body = bom === '' ? sql : sql.slice(1);
   const paramTypes: ParamTypes = {};
   if (config.placeholderPatterns.length > 0) {
     paramTypes.custom = config.placeholderPatterns.map((regex) => ({ regex }));
@@ -291,7 +299,7 @@ export function formatSql(
   if (config.namedPrefixes.length > 0) {
     paramTypes.named = config.namedPrefixes as ParamTypes['named'];
   }
-  const formatted = format(sql, {
+  const formatted = format(body, {
     language: config.dialect as Dialect,
     keywordCase: config.keywordCase as KeywordCase,
     tabWidth: editorOptions?.tabSize ?? 2,
@@ -311,5 +319,6 @@ export function formatSql(
   // statement and gets dropped. Restore it when the input had one: a formatter
   // must not add or remove the file's last byte, or every run leaves a
   // "\ No newline at end of file" diff behind (and `--check` never passes).
-  return sql.endsWith('\n') && !placed.endsWith('\n') ? `${placed}\n` : placed;
+  const restored = body.endsWith('\n') && !placed.endsWith('\n') ? `${placed}\n` : placed;
+  return `${bom}${restored}`;
 }
