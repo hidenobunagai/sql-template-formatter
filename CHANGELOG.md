@@ -3,6 +3,12 @@
 Notable changes to the **SQL Template Formatter** VS Code extension.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.0.28] - 2027-01-02
+
+### Fixed
+
+- **A UTF-8 BOM at the start of a configuration file is accepted.** The same Windows / SQL Server tools whose BOM the formatter preserves in `.sql` files also save `.sql-formatter.json` (or a `--config` file) with one, but `JSON.parse` rejects a BOM as an unexpected token, so every CLI run failed with exit code 2 (`cannot read config …`) before formatting anything. `readConfig` now strips a single leading BOM before parsing; a BOM anywhere else and any other invalid JSON still fail as before, and all existing validation (unknown keys, value types) applies unchanged to BOM configs.
+
 ## [0.0.27] - 2026-12-28
 
 ### Fixed
