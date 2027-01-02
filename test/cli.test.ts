@@ -283,6 +283,55 @@ describe('sql-template-formatter CLI', () => {
     }
   });
 
+  test('accepts a UTF-8 BOM at the start of .sql-formatter.json', () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'sql-template-formatter-config-bom-'));
+    try {
+      writeFileSync(
+        path.join(root, '.sql-formatter.json'),
+        '\uFEFF' + JSON.stringify({ keywordCase: 'lower', replaceOrdinals: false })
+      );
+      writeFileSync(path.join(root, 'a.sql'), INPUT);
+      const result = run(['a.sql'], root);
+      expect(result.status).toBe(0);
+      expect(result.stdout).toBe(KEPT_ORDINALS.toLowerCase());
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('accepts a UTF-8 BOM in a config file passed via --config', () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'sql-template-formatter-config-bom-explicit-'));
+    try {
+      const configPath = path.join(root, 'custom-config.json');
+      writeFileSync(configPath, '\uFEFF' + JSON.stringify({ keywordCase: 'lower' }));
+      writeFileSync(path.join(root, 'a.sql'), 'select 1;\n');
+      const result = run(['--config', configPath, 'a.sql'], root);
+      expect(result.status).toBe(0);
+      expect(result.stdout).toBe('select\n  1;\n');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('a BOM config still rejects unknown keys and invalid JSON', () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'sql-template-formatter-config-bom-invalid-'));
+    try {
+      const configPath = path.join(root, '.sql-formatter.json');
+      writeFileSync(path.join(root, 'a.sql'), 'select 1;\n');
+      writeFileSync(configPath, '\uFEFF' + JSON.stringify({ keywordcase: 'lower' }));
+      const unknown = run(['a.sql'], root);
+      expect(unknown.status).toBe(2);
+      expect(unknown.stderr).toContain(configPath);
+      expect(unknown.stderr).toContain('keywordcase');
+      writeFileSync(configPath, '\uFEFF{not json');
+      const invalid = run(['a.sql'], root);
+      expect(invalid.status).toBe(2);
+      expect(invalid.stderr).toContain(`cannot read config ${configPath}`);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   test('reports an unknown dialect with exit code 2', () => {
     const result = run(['--dialect', 'nope', 'unformatted.sql'], dir);
     expect(result.status).toBe(2);

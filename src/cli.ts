@@ -116,7 +116,14 @@ const CONFIG_KEY_TYPES: Record<string, { check: (v: unknown) => boolean; expecte
 function readConfig(file: string): FileConfig {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(readFileSync(file, 'utf8'));
+    // A UTF-8 BOM is not JSON either: the same Windows / SQL Server tools
+    // whose BOM the formatter preserves in .sql files also write config
+    // files with one, and JSON.parse rejects it as an unexpected token, so
+    // every run failed with exit code 2 before any file was formatted.
+    // Strip a single leading BOM before parsing; a BOM anywhere else, and
+    // any other invalid JSON, still fails below as before.
+    const text = readFileSync(file, 'utf8');
+    parsed = JSON.parse(text.startsWith('\uFEFF') ? text.slice(1) : text);
   } catch (err) {
     throw new Error(`cannot read config ${file}: ${(err as Error).message}`);
   }
